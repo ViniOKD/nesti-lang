@@ -1,0 +1,120 @@
+from __future__ import annotations
+from dataclasses import dataclass, field
+from typing import Literal
+from enum import Enum
+
+class Tipo(Enum):
+    INT = "int"
+    BOOL = "bool"
+    VOID = "void"
+
+TipoVariavel = Literal[Tipo.INT, Tipo.BOOL]
+TipoRetorno = Literal[Tipo.INT, Tipo.BOOL, Tipo.VOID]
+
+@dataclass
+class No:
+    linha: int = field(kw_only=True)
+
+@dataclass
+class Cmd(No):
+    pass
+
+@dataclass
+class Atribuicao(Cmd):
+    variavel: Id
+    valor: Expr
+
+@dataclass
+class If(Cmd):
+    condicao: Expr
+    then: list[Cmd]
+    else_cmds: list[Cmd] | None = None
+
+@dataclass
+class While(Cmd):
+    condicao: Expr
+    comandos: list[Cmd]
+
+@dataclass
+class Return(Cmd):
+    valor: Expr | None = None
+
+@dataclass
+class Read(Cmd):
+    variaveis: list[Id]
+
+@dataclass
+class Print(Cmd):
+    expressoes: list[Expr]
+
+@dataclass
+class CallCmd(Cmd):
+    call: CallExpr
+
+@dataclass
+class Expr(No):
+    pass
+
+@dataclass
+class LiteralBoolean(Expr):
+    valor: bool
+
+@dataclass
+class Variavel(Expr):
+    nome: Id
+
+@dataclass
+class OperacaoUnaria(Expr):
+    operador: Literal["-", "!"] 
+    operando: Expr
+
+@dataclass # dar uma verificada
+class OperacaoBinaria(Expr):
+    operador: Literal['+', '-', '*', '/', '<', '<=', '>', '>=' , '==', '!=', '&&', '||']
+    esquerda: Expr
+    direita: Expr
+
+@dataclass
+class CallExpr(Expr):
+    nome: Id
+    args: list[Expr]
+
+@dataclass
+class Id(No):
+    nome: str
+
+@dataclass 
+class Num(Expr):
+    valor: int
+
+@dataclass
+class Escopo(No):
+    declaracoes_variaveis : list[DeclaracaoVariavel]
+    declaracoes_funcoes : list[DeclaracaoFuncao]
+    comandos: list[Cmd]
+
+# Programa
+@dataclass
+class Programa(No):
+    nome: Id
+    escopo: Escopo
+
+# Declaracoes
+@dataclass
+class DeclaracaoFuncao(No):
+    nome: Id
+    parametros: list[Parametro]
+    tipo_retorno: TipoRetorno
+    escopo: Escopo
+
+@dataclass
+class DeclaracaoVariavel(No):
+    nome: Id
+    tipo: TipoVariavel
+    inicializacao : Expr | None = None
+
+@dataclass
+class Parametro(No):
+    nome: Id
+    tipo: TipoVariavel
+
