@@ -18,7 +18,7 @@ class Lexer:
     }
 
 
-    simbolos = ('ABREPAR', 'FECHARPAR', 'ABRECHAVE', 'FECHACHAVE', 'SETATIPO', 'DIFERENTE', 'MAIOR',
+    simbolos = ('ABREPAR', 'FECHAPAR', 'ABRECHAVE', 'FECHACHAVE', 'SETATIPO', 'DIFERENTE', 'MAIOR',
                 'MENOS', 'AND', 'ATRIB', 'MENOR', 'MAIORIGUAL', 'MULTIPLICACAO', 'OR', 'PONTOVIRG',
                 'IGUAL', 'MENORIGUAL', 'MAIS', 'DIVISAO', 'NEGACAO', 'VIRG', 'ID', 'NUM')
 
@@ -27,7 +27,7 @@ class Lexer:
 
 
     t_ABREPAR = r'\('
-    t_FECHARPAR = r'\)'
+    t_FECHAPAR = r'\)'
     t_ABRECHAVE = r'\{'
     t_FECHACHAVE = r'\}'
     t_SETATIPO = r'->'
