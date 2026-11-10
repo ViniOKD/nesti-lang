@@ -34,4 +34,4 @@ class TabelaSimbolos:
         return self.simbolos.get(nome)
     
     def remover(self, simbolo : Simbolo):
-        pass
+        return self.simbolos.pop(simbolo.nome)
