@@ -21,7 +21,7 @@ class Cmd(No):
 
 @dataclass
 class Atribuicao(Cmd):
-    variavel: Id
+    variavel: Variavel
     valor: Expr
 
 @dataclass

@@ -133,8 +133,19 @@ class Walker:
             )
             return None
 
-    
-    
+    def visita_atribuicao(self, no):
+        tipo_variavel = self.visita(no.variavel)
+        tipo_valor = self.visita(no.valor)
+
+        if tipo_variavel is None or tipo_valor is None:
+            return None
+        if tipo_variavel != tipo_valor:
+            print(
+                f"Erro semântico na linha {no.linha}: "
+                f"atribuição incompatível para a variável '{no.variavel.nome.nome}'. "
+                f"Esperado '{tipo_variavel.value}', encontrado '{tipo_valor.value}'."
+            )
+            return None
 
     def visita_num(self, no):
         return Tipo.INT

@@ -392,12 +392,17 @@ class Parser:
         atribuicao : ID ATRIB expressao PONTOVIRG
         """
         identificador = ast.Id(
-            nome=p[1],
-            linha=p.lineno(1)
+                    nome=p[1],
+                    linha=p.lineno(1)
+                )
+        variavel = ast.Variavel(
+            nome=identificador,
+            linha=identificador.linha
         )
 
+
         p[0] = ast.Atribuicao(
-            variavel=identificador,
+            variavel=variavel,
             valor=p[3],
             linha=p.lineno(1)
         )
