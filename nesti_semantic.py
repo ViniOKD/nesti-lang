@@ -61,14 +61,14 @@ class Walker:
                 return Tipo.INT
 
             esperado = "int"
-            retorno = Tipo.INT
+            
 
         elif operador in ("<", "<=", ">", ">="):
             if tipo_esquerdo is Tipo.INT and tipo_direito is Tipo.INT:
                 return Tipo.BOOL
 
             esperado = "int"
-            retorno = Tipo.BOOL
+            
 
 
         elif operador in ("==", "!="):
@@ -76,14 +76,14 @@ class Walker:
                 return Tipo.BOOL
 
             esperado = "operandos do mesmo tipo (int ou bool)"
-            retorno = Tipo.BOOL
+            
 
         elif operador in ("&&", "||"):
             if tipo_esquerdo is Tipo.BOOL and tipo_direito is Tipo.BOOL:
                 return Tipo.BOOL
 
             esperado = "bool"
-            retorno = Tipo.BOOL
+            
 
         else:
             print(
@@ -100,7 +100,41 @@ class Walker:
         )
         return None
 
+    def visita_operacaounaria(self, no):
+        tipo_operando = self.visita(no.operando)
+        operador = no.operador
 
+        if tipo_operando is None:
+            return None
+
+        if operador == "-":
+            if tipo_operando == Tipo.INT:
+                return Tipo.INT
+            else:
+                print(
+                    f"Erro semântico na linha {no.linha}: "
+                    f"operando incompatível com operador '{operador}'"
+                    )
+                return None
+
+        elif operador == "!":
+            if tipo_operando == Tipo.BOOL:
+                return Tipo.BOOL
+            else:
+                print(
+                    f"Erro semântico na linha {no.linha}: "
+                    f"operando incompatível com operador '{operador}'"
+                )
+                return None
+        else:
+            print(
+                f"Erro semântico na linha {no.linha}"
+                f"Operador desconhecido '{operador}'"
+            )
+            return None
+
+    
+    
 
     def visita_num(self, no):
         return Tipo.INT
