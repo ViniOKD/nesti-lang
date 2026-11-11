@@ -9,6 +9,12 @@ class Walker:
     def visita(self, no):
         if no is None:
             return
+
+        if isinstance(no, list):
+            for x in no:
+                self.visita(x)
+            return
+
         nome_metodo = f'visita_{type(no).__name__.lower()}'
         visitor = getattr(self, nome_metodo, self.visita_padrao)
         return visitor(no)
@@ -146,6 +152,30 @@ class Walker:
                 f"Esperado '{tipo_variavel.value}', encontrado '{tipo_valor.value}'."
             )
             return None
+
+    def visita_if(self, no):
+        tipo_condicao = self.visita(no.condicao)
+
+        if tipo_condicao is not None and tipo_condicao is not Tipo.BOOL:
+            print(
+                f"Erro semântico na linha {no.linha}: "
+                f"condição do 'if' deve ser do tipo 'bool', "
+                f"mas foi encontrado '{tipo_condicao.value}'."
+            )
+
+        self.visita(no.then)
+        self.visita(no.else_cmds)
+
+    def visita_while(self, no):
+        tipo_condicao = self.visita(no.condicao)
+        if tipo_condicao is not None and tipo_condicao is not Tipo.BOOL:
+            print(
+                f"Erro semântico na linha {no.linha}: "
+                f"condição do 'while' deve ser do tipo 'bool', "
+                f"mas foi encontrado '{tipo_condicao.value}'."
+            )
+        self.visita(no.comandos)
+        
 
     def visita_num(self, no):
         return Tipo.INT
