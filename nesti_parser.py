@@ -484,16 +484,21 @@ class Parser:
                 nome=p[3],
                 linha=p.lineno(3)
             )
+            var = ast.Variavel(
+                nome=identificador,
+                linha=identificador.linha)
 
-            p[1].append(identificador)
+            p[1].append(var)
             p[0] = p[1]
         else:
             identificador = ast.Id(
                 nome=p[1],
                 linha=p.lineno(1)
             )
-
-            p[0] = [identificador]
+            var = ast.Variavel(
+                nome=identificador,
+                linha=identificador.linha)
+            p[0] = [var]
 
     def p_escrita(self, p):
         """

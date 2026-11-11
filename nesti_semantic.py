@@ -176,6 +176,12 @@ class Walker:
             )
         self.visita(no.comandos)
         
+    def visita_read(self, no):
+        self.visita(no.variaveis)
+
+    def visita_print(self, no):
+        self.visita(no.expressoes)
+
 
     def visita_num(self, no):
         return Tipo.INT

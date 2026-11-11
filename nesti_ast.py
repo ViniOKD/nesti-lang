@@ -41,7 +41,7 @@ class Return(Cmd):
 
 @dataclass
 class Read(Cmd):
-    variaveis: list[Id]
+    variaveis: list[Variavel]
 
 @dataclass
 class Print(Cmd):
