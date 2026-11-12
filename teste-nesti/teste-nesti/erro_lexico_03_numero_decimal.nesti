@@ -1,4 +1,0 @@
-program Invalido { 
-	int x = 3.14; 
-	print(x); 
-}

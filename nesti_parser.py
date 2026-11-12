@@ -65,7 +65,7 @@ class Parser:
             nome=nome,
             tipo=p[1],
             inicializacao=inicializacao,
-            linha=p.lineno(1)
+            linha=p.lineno(2)
         )
 
     def p_declaracoes_funcoes(self , p):

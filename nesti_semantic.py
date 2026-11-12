@@ -4,6 +4,9 @@ from nesti_ast import *
 class Walker:
     def __init__(self, tabela_simbolos: TabelaSimbolos):
         self.tabela_simbolos = tabela_simbolos
+        self.funcao_atual = None
+        self.erros = []
+        self.encontrou_return= False
 
 
     def visita(self, no):
@@ -24,11 +27,22 @@ class Walker:
 
 
     def visita_programa(self, no):
-        return self.visita(no.escopo)
+        return self.visita(no.escopo)   
 
     def visita_escopo(self, no):
-        for declaracao_variavel in no.declaracoes_variaveis:
-            self.visita(declaracao_variavel)
+        self.visita(no.declaracoes_variaveis)
+
+        funcoes = []
+
+        for funcao in no.declaracoes_funcoes:
+            if self.registrar_funcao(funcao):
+                funcoes.append(funcao)
+
+        for funcao in funcoes:
+            self.visita(funcao)
+
+    
+        self.visita(no.comandos)
 
     def visita_declaracaovariavel(self, no):
         nome = no.nome.nome
@@ -41,18 +55,191 @@ class Walker:
         )
         instalar = self.tabela_simbolos.instalar(simbolo)
         if not instalar:
-            print(f"Erro semântico na linha {no.linha}: variável '{nome}' já declarada neste escopo")
+            self.erros.append(f"Erro semântico na linha {no.linha}: variável '{nome}' já declarada neste escopo")
             return 
         
         if no.inicializacao is not None:
             tipo_inicializacao = self.visita(no.inicializacao)
             if (tipo_inicializacao is not None) and (no.tipo != tipo_inicializacao):
-                print(
+                self.erros.append(
                     f"Erro semântico na linha {no.linha}: "
                     f"tipo incompatível na inicialização da variável '{nome}'. "
                     f"Esperado '{no.tipo.value}', encontrado '{tipo_inicializacao.value}'."
                 )
-            
+
+    def visita_declaracaofuncao(self, no):
+        nome = no.nome.nome
+        
+
+    
+        tab_filha = TabelaSimbolos(
+            pai=self.tabela_simbolos,
+            nivel=self.tabela_simbolos.nivel + 1
+        )
+
+        funcao_anterior = self.funcao_atual
+        tabela_anterior = self.tabela_simbolos
+
+        self.funcao_atual = no
+        self.tabela_simbolos = tab_filha
+        return_anterior = self.encontrou_return
+        self.encontrou_return = False
+        try:
+            self.visita(no.parametros)
+            self.visita(no.escopo)
+            if no.tipo_retorno is not Tipo.VOID and not self.encontrou_return:
+                self.erros.append(
+                    f"Erro semântico na linha {no.linha}: "
+                    f"função '{nome}' não possui um retorno válido."
+                )
+        finally:
+            self.encontrou_return = return_anterior
+            self.tabela_simbolos = tabela_anterior
+            self.funcao_atual = funcao_anterior
+
+    def registrar_funcao(self, no):
+        nome = no.nome.nome
+
+        simbolo = Simbolo(
+            nome=nome,
+            categoria="fun",
+            tipo=no.tipo_retorno,
+            linha=no.linha,
+            nivel=self.tabela_simbolos.nivel,
+            parametros=[p.tipo for p in no.parametros]
+        )
+
+        if not self.tabela_simbolos.instalar(simbolo):
+            self.erros.append(
+                f"Erro semântico na linha {no.linha}: "
+                f"função '{nome}' já declarada neste escopo."
+            )
+            return False
+
+        return True
+
+
+    def visita_parametro(self, no):
+        nome = no.nome.nome
+        tipo = no.tipo
+        simbolo = Simbolo(
+            nome=nome,
+            categoria="parametro",
+            tipo=tipo,
+            linha=no.linha,
+            nivel=self.tabela_simbolos.nivel
+        )
+
+        instalar = self.tabela_simbolos.instalar(simbolo)
+        if not instalar:
+            self.erros.append(
+                f"Erro semântico na linha {no.linha}: "
+                f"parametro '{nome}' já declarado neste escopo.")
+            return
+
+    def verificar_chamada(self, no):
+        nome = no.nome.nome
+        simbolo = self.tabela_simbolos.buscar(nome)
+
+        if simbolo is None:
+            self.erros.append(
+                f"Erro semântico na linha {no.linha}: "
+                f"função '{nome}' não foi declarada ou não está visível neste escopo."
+            )
+            return None
+        elif simbolo.categoria != "fun":
+            self.erros.append(
+                f"Erro semântico na linha {no.linha}: "
+                f"identificador '{nome}' não representa uma função."
+            )
+            return None
+
+
+        tipos_args = [self.visita(arg) for arg in no.args]
+        if any(tipo is None for tipo in tipos_args):
+            return None
+
+        if len(tipos_args) != len(simbolo.parametros):
+            self.erros.append(
+                f"Erro semântico na linha {no.linha}: "
+                f"função '{nome}' espera {len(simbolo.parametros)} argumento(s), "
+                f"mas recebeu {len(tipos_args)}."
+            )
+            return None
+
+        for posicao, (esperado, recebido) in enumerate(zip(simbolo.parametros, tipos_args), start=1):
+            if esperado != recebido:
+                self.erros.append(
+                    f"Erro semântico na linha {no.linha}: "
+                    f"argumento {posicao} da função '{nome}' possui tipo incompatível. "
+                    f"Esperado '{esperado.value}', recebido '{recebido.value}'."
+                )
+                return None
+
+        return simbolo.tipo
+
+
+    def visita_callexpr(self, no):
+        tipo = self.verificar_chamada(no)
+
+        if tipo is Tipo.VOID:
+            self.erros.append(
+                f"Erro semântico na linha {no.linha}: "
+                f"função '{no.nome.nome}' do tipo 'void' não pode ser utilizada como expressão."
+            )
+            return None
+        return tipo
+
+    def visita_callcmd(self, no):
+        self.verificar_chamada(no.call)
+
+        
+
+    def visita_return(self, no):
+        if self.funcao_atual is None:
+            self.erros.append(
+                f"Erro semântico na linha {no.linha}: "
+                f"comando 'return' fora de uma função."
+            )
+            return None
+
+        tipo_esperado = self.funcao_atual.tipo_retorno
+
+        if tipo_esperado is Tipo.VOID:
+            if no.valor is not None:
+                self.visita(no.valor)
+                self.erros.append(
+                    f"Erro semântico na linha {no.linha}: "
+                    f"função '{self.funcao_atual.nome.nome}' do tipo 'void' "
+                    f"não pode retornar um valor."
+                )
+            return None
+
+        if no.valor is None:
+            self.erros.append(
+                f"Erro semântico na linha {no.linha}: "
+                f"função '{self.funcao_atual.nome.nome}' deve retornar "
+                f"um valor do tipo '{tipo_esperado.value}'."
+            )
+            return None
+
+        tipo_retornado = self.visita(no.valor)
+
+        if tipo_retornado is None:
+            return None
+
+        if tipo_retornado is not tipo_esperado:
+            self.erros.append(
+                f"Erro semântico na linha {no.linha}: "
+                f"retorno incompatível na função '{self.funcao_atual.nome.nome}'. "
+                f"Esperado '{tipo_esperado.value}', "
+                f"encontrado '{tipo_retornado.value}'."
+            )
+            return None
+
+        self.encontrou_return = True
+
+    
     def visita_operacaobinaria(self, no):
         tipo_esquerdo = self.visita(no.esquerda)
         tipo_direito = self.visita(no.direita)
@@ -92,13 +279,13 @@ class Walker:
             
 
         else:
-            print(
+            self.erros.append(
                 f"Erro semântico na linha {no.linha}: "
                 f"operador desconhecido '{operador}'."
             )
             return None
 
-        print(
+        self.erros.append(
             f"Erro semântico na linha {no.linha}: "
             f"operandos incompatíveis para o operador '{operador}'. "
             f"Esperado: {esperado}. "
@@ -117,7 +304,7 @@ class Walker:
             if tipo_operando == Tipo.INT:
                 return Tipo.INT
             else:
-                print(
+                self.erros.append(
                     f"Erro semântico na linha {no.linha}: "
                     f"operando incompatível com operador '{operador}'"
                     )
@@ -127,13 +314,13 @@ class Walker:
             if tipo_operando == Tipo.BOOL:
                 return Tipo.BOOL
             else:
-                print(
+                self.erros.append(
                     f"Erro semântico na linha {no.linha}: "
                     f"operando incompatível com operador '{operador}'"
                 )
                 return None
         else:
-            print(
+            self.erros.append(
                 f"Erro semântico na linha {no.linha}"
                 f"Operador desconhecido '{operador}'"
             )
@@ -146,7 +333,7 @@ class Walker:
         if tipo_variavel is None or tipo_valor is None:
             return None
         if tipo_variavel != tipo_valor:
-            print(
+            self.erros.append(
                 f"Erro semântico na linha {no.linha}: "
                 f"atribuição incompatível para a variável '{no.variavel.nome.nome}'. "
                 f"Esperado '{tipo_variavel.value}', encontrado '{tipo_valor.value}'."
@@ -157,7 +344,7 @@ class Walker:
         tipo_condicao = self.visita(no.condicao)
 
         if tipo_condicao is not None and tipo_condicao is not Tipo.BOOL:
-            print(
+            self.erros.append(
                 f"Erro semântico na linha {no.linha}: "
                 f"condição do 'if' deve ser do tipo 'bool', "
                 f"mas foi encontrado '{tipo_condicao.value}'."
@@ -169,7 +356,7 @@ class Walker:
     def visita_while(self, no):
         tipo_condicao = self.visita(no.condicao)
         if tipo_condicao is not None and tipo_condicao is not Tipo.BOOL:
-            print(
+            self.erros.append(
                 f"Erro semântico na linha {no.linha}: "
                 f"condição do 'while' deve ser do tipo 'bool', "
                 f"mas foi encontrado '{tipo_condicao.value}'."
@@ -182,6 +369,9 @@ class Walker:
     def visita_print(self, no):
         self.visita(no.expressoes)
 
+    
+
+
 
     def visita_num(self, no):
         return Tipo.INT
@@ -193,13 +383,13 @@ class Walker:
         nome = no.nome.nome
         simbolo = self.tabela_simbolos.buscar(nome)
         if not simbolo:
-            print(f"Erro semântico na linha {no.linha}: variavel {nome} não foi encontrada na tabela de símbolos")
+            self.erros.append(f"Erro semântico na linha {no.linha}: variavel {nome} não foi encontrada na tabela de símbolos")
             return
 
         if simbolo.categoria in ["var", "parametro"]:
             return simbolo.tipo
 
-        print(
+        self.erros.append(
             f"Erro semântico na linha {no.linha}: "
             f"identificador '{nome}' não representa uma variável."
         )
