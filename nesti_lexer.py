@@ -65,7 +65,7 @@ class Lexer:
 
 
     def t_ID(self, t):
-        r'[a-zA-Z][a-zA-Z0-9]*'
+        r'[a-zA-Z][a-zA-Z0-9-_]*'
         t.type = self.reservadas.get(t.value, 'ID')
         return t
     

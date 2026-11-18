@@ -1,0 +1,4 @@
+program Sublinha {
+	int soma_total = 5;
+	print(soma_total);
+}

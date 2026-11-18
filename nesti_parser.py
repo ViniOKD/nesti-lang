@@ -134,7 +134,7 @@ class Parser:
         p[0] = ast.Parametro(
             nome=nome,
             tipo=p[1],
-            linha=p.lineno(1)
+            linha=p.lineno(2)
         )
 
 

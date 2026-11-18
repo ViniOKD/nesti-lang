@@ -1,0 +1,14 @@
+program Aninhamento { 
+	int base = 10; 
+	fun externa(int valor_base) -> int { 
+		int extra = 2; 
+		
+		fun interna(int y) -> int { 
+			return base + valor_base + extra + y; 
+		} 
+		
+		return interna(3); 
+	} 
+	
+	print(externa(4)); 
+}

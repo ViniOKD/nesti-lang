@@ -1,0 +1,8 @@
+program Invalido { 
+    int base = 1;
+
+	fun duplicado(int x, int x) -> int { 
+		return x; 
+	} 
+	print(duplicado(5, 10)); 
+}
