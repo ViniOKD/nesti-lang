@@ -4,8 +4,8 @@ from pathlib import Path
 
 from nesti_lexer import Lexer
 from nesti_parser import Parser
-from nesti_symbols import TabelaSimbolos
-from nesti_semantic import Walker
+from nesti_simbolos import TabelaSimbolos
+from nesti_semantico import AnalisadorSemantico
 
 
 def analisar(codigo):
@@ -22,7 +22,7 @@ def analisar(codigo):
         nivel=0
     )
 
-    walker = Walker(tabela_global)
+    walker = AnalisadorSemantico(tabela_global)
     walker.visita(ast)
 
     if walker.erros:
