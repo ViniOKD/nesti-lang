@@ -9,6 +9,7 @@ class Simbolo:
     linha: int
     nivel: int
     parametros: list[Tipo] | None = None
+    deslocamento: int | None = None
 
 class TabelaSimbolos:
     def __init__(self, pai=None, nivel=0):

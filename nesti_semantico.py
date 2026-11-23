@@ -347,9 +347,6 @@ class AnalisadorSemantico(Visitador):
     def visita_print(self, no):
         self.visita(no.expressoes)
 
-    
-
-
 
     def visita_num(self, no):
         return Tipo.INT
