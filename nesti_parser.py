@@ -384,7 +384,7 @@ class Parser:
         """
         p[0] = ast.CallCmd(
             call=p[1],
-            linha=p.lineno(1)
+            linha=p[1].linha
         )
 
     def p_atribuicao(self, p):

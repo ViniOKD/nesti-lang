@@ -59,13 +59,13 @@ class Lexer:
 
 
     def t_NUM(self, t):
-        r'\d+'
+        r'[0-9]+'
         t.value = int(t.value)
         return t
 
 
     def t_ID(self, t):
-        r'[a-zA-Z][a-zA-Z0-9-_]*'
+        r'[a-zA-Z][a-zA-Z0-9_]*'
         t.type = self.reservadas.get(t.value, 'ID')
         return t
     

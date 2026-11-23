@@ -83,7 +83,7 @@ class AnalisadorSemantico(Visitador):
             categoria="fun",
             tipo=no.tipo_retorno,
             linha=no.linha,
-            nivel=self.tabela_simbolos.nivel,
+            nivel=self.tabela_simbolos.nivel + 1,
             parametros=[p.tipo for p in no.parametros]
         )
 
