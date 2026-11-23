@@ -19,6 +19,33 @@ class No:
 class Cmd(No):
     pass
 
+# Programa
+@dataclass
+class Programa(No):
+    nome: Id
+    escopo: Escopo
+
+@dataclass
+class Escopo(No):
+    declaracoes_variaveis : list[DeclaracaoVariavel]
+    declaracoes_funcoes : list[DeclaracaoFuncao]
+    comandos: list[Cmd]
+
+# Declaracoes
+@dataclass
+class DeclaracaoFuncao(No):
+    nome: Id
+    parametros: list[Parametro]
+    tipo_retorno: TipoRetorno
+    escopo: Escopo
+
+@dataclass
+class DeclaracaoVariavel(No):
+    nome: Id
+    tipo: TipoVariavel
+    inicializacao : Expr | None = None
+
+
 @dataclass
 class Atribuicao(Cmd):
     variavel: Variavel
@@ -87,31 +114,8 @@ class Id(No):
 class Num(Expr):
     valor: int
 
-@dataclass
-class Escopo(No):
-    declaracoes_variaveis : list[DeclaracaoVariavel]
-    declaracoes_funcoes : list[DeclaracaoFuncao]
-    comandos: list[Cmd]
 
-# Programa
-@dataclass
-class Programa(No):
-    nome: Id
-    escopo: Escopo
 
-# Declaracoes
-@dataclass
-class DeclaracaoFuncao(No):
-    nome: Id
-    parametros: list[Parametro]
-    tipo_retorno: TipoRetorno
-    escopo: Escopo
-
-@dataclass
-class DeclaracaoVariavel(No):
-    nome: Id
-    tipo: TipoVariavel
-    inicializacao : Expr | None = None
 
 @dataclass
 class Parametro(No):
