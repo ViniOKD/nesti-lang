@@ -75,6 +75,16 @@ class GeradorCodigoMEPA(Visitador):
         if qtd_var > 0:
             self.insere(f"AMEM {qtd_var}")
 
+        if len(no.declaracoes_funcoes) > 0:
+            rotulo_principal = self.novo_rotulo()
+            self.insere(f"DSVS {rotulo_principal}")
+
+            for funcao in no.declaracoes_funcoes:
+                self.visita(funcao)
+
+            self.insere(f"{rotulo_principal}: NADA")
+
+
         self.visita(no.declaracoes_variaveis)
         self.visita(no.comandos)
 
@@ -151,3 +161,68 @@ class GeradorCodigoMEPA(Visitador):
         self.insere(f"DSVS {inicio}") # volta pro inicio
 
         self.insere(f"{fim}: NADA") # marca o ponto que a execucao cotinua depois do laco
+
+    def visita_declaracaofuncao(self, no: DeclaracaoFuncao):
+        rotulo = self.novo_rotulo()
+
+        simbulo_funcao = self.tabela_simbolos.buscar(no.nome.nome)
+        simbulo_funcao.rotulo = rotulo
+
+        self.insere(f"{rotulo}: NADA")
+        self.insere(f"ENPR {self.tabela_simbolos.nivel +1}")
+
+        tabela_anterior = self.tabela_simbolos # salvando a tabela anterior
+        funcao_anterior = getattr(self, "funcao_atual", None)
+
+        self.funcao_atual = no
+        self.tabela_simbolos = TabelaSimbolos(
+            pai = tabela_anterior,
+            nivel = tabela_anterior.nivel + 1
+        )
+
+        try:
+            qtd_parametros = len(no.parametros)
+            for indice, parametro in enumerate(no.parametros):
+                nome = parametro.nome.nome
+                tipo = parametro.tipo
+
+                simbolo = Simbolo(
+                    nome = parametro.nome.nome,
+                    categoria="parametro",
+                    tipo = parametro.tipo,
+                    linha = parametro.linha,
+                    nivel = self.tabela_simbolos.nivel
+                )
+                simbolo.deslocamento = -(5 + (qtd_parametros -1 - indice))
+                self.tabela_simbolos.instalar(simbolo)
+            self.visita(no.escopo)
+
+            if no.tipo_retorno is Tipo.VOID:
+                self.insere(f"RTPR {qtd_parametros}")
+
+        finally:
+            self.tabela_simbolos = tabela_anterior
+            self.funcao_atual = funcao_anterior
+
+    def visita_return(self, no: Return):
+        qtd_parametros = len(self.funcao_atual.parametros)
+        if no.valor is not None:
+            self.visita(no.valor)
+            deslocamento_retorno = -(5 + qtd_parametros)
+            self.insere_armz(self.tabela_simbolos.nivel, deslocamento_retorno)
+        self.insere(f"RTPR {qtd_parametros}")
+
+    def visita_callexpr(self, no: CallExpr):
+        self.insere("AMEM 1")
+        for arg in no.args:
+            self.visita(arg)
+
+        simbolo = self.tabela_simbolos.buscar(no.nome.nome)
+        self.insere(f"CHPR {simbolo.rotulo}, {self.tabela_simbolos.nivel}")
+
+    def visita_callcmd(self, no: CallCmd):
+            for arg in no.args:
+                self.visita(arg)
+    
+            simbolo = self.tabela_simbolos.buscar(no.nome.nome)
+            self.insere(f"CHPR {simbolo.rotulo}, {self.tabela_simbolos.nivel}")
