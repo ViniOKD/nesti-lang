@@ -8,18 +8,17 @@ class AnalisadorSemantico(Visitador):
         return self.visita(no.escopo)   
 
     def visita_escopo(self, no):
-        self.visita(no.declaracoes_variaveis)
-
         funcoes = []
 
         for funcao in no.declaracoes_funcoes:
             if self.registrar_funcao(funcao):
                 funcoes.append(funcao)
 
+        self.visita(no.declaracoes_variaveis)
+
         for funcao in funcoes:
             self.visita(funcao)
 
-    
         self.visita(no.comandos)
 
     def visita_declaracaovariavel(self, no):
@@ -36,6 +35,8 @@ class AnalisadorSemantico(Visitador):
             self.erros.append(f"Erro semântico na linha {no.linha}: variável '{nome}' já declarada neste escopo")
             return 
         
+        no.simbolo = simbolo
+
         if no.inicializacao is not None:
             tipo_inicializacao = self.visita(no.inicializacao)
             if (tipo_inicializacao is not None) and (no.tipo != tipo_inicializacao):
@@ -94,6 +95,7 @@ class AnalisadorSemantico(Visitador):
             )
             return False
 
+        no.simbolo = simbolo
         return True
 
 
@@ -115,6 +117,8 @@ class AnalisadorSemantico(Visitador):
                 f"parametro '{nome}' já declarado neste escopo.")
             return
 
+        no.simbolo = simbolo
+
     def verificar_chamada(self, no):
         nome = no.nome.nome
         simbolo = self.tabela_simbolos.buscar(nome)
@@ -132,6 +136,8 @@ class AnalisadorSemantico(Visitador):
             )
             return None
 
+
+        no.simbolo = simbolo
 
         tipos_args = [self.visita(arg) for arg in no.args]
         if any(tipo is None for tipo in tipos_args):
@@ -181,6 +187,8 @@ class AnalisadorSemantico(Visitador):
             )
             return None
 
+        self.encontrou_return = True
+
         tipo_esperado = self.funcao_atual.tipo_retorno
 
         if tipo_esperado is Tipo.VOID:
@@ -214,8 +222,6 @@ class AnalisadorSemantico(Visitador):
                 f"encontrado '{tipo_retornado.value}'."
             )
             return None
-
-        self.encontrou_return = True
 
     
     def visita_operacaobinaria(self, no):
@@ -279,30 +285,26 @@ class AnalisadorSemantico(Visitador):
             return None
 
         if operador == "-":
-            if tipo_operando == Tipo.INT:
-                return Tipo.INT
-            else:
-                self.erros.append(
-                    f"Erro semântico na linha {no.linha}: "
-                    f"operando incompatível com operador '{operador}'"
-                    )
-                return None
-
+            esperado = Tipo.INT
         elif operador == "!":
-            if tipo_operando == Tipo.BOOL:
-                return Tipo.BOOL
-            else:
-                self.erros.append(
-                    f"Erro semântico na linha {no.linha}: "
-                    f"operando incompatível com operador '{operador}'"
-                )
-                return None
+            esperado = Tipo.BOOL
         else:
             self.erros.append(
-                f"Erro semântico na linha {no.linha}"
-                f"Operador desconhecido '{operador}'"
+                f"Erro semântico na linha {no.linha}: "
+                f"operador unário desconhecido '{operador}'."
             )
             return None
+
+        if tipo_operando is not esperado:
+            self.erros.append(
+                f"Erro semântico na linha {no.linha}: "
+                f"operando incompatível para o operador '{operador}'. "
+                f"Esperado: {esperado.value}. "
+                f"Encontrado: '{tipo_operando.value}'."
+            )
+            return None
+
+        return esperado
 
     def visita_atribuicao(self, no):
         tipo_variavel = self.visita(no.variavel)
@@ -362,6 +364,7 @@ class AnalisadorSemantico(Visitador):
             return
 
         if simbolo.categoria in ["var", "parametro"]:
+            no.simbolo = simbolo
             return simbolo.tipo
 
         self.erros.append(
@@ -369,5 +372,3 @@ class AnalisadorSemantico(Visitador):
             f"identificador '{nome}' não representa uma variável."
         )
         return None
-
-    

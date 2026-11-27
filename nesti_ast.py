@@ -1,7 +1,10 @@
 from __future__ import annotations
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Literal, TYPE_CHECKING
 from enum import Enum
+
+if TYPE_CHECKING:
+    from nesti_simbolos import Simbolo
 
 class Tipo(Enum):
     INT = "int"
@@ -38,12 +41,14 @@ class DeclaracaoFuncao(No):
     parametros: list[Parametro]
     tipo_retorno: TipoRetorno
     escopo: Escopo
+    simbolo: "Simbolo | None" = field(default=None, kw_only=True, repr=False)
 
 @dataclass
 class DeclaracaoVariavel(No):
     nome: Id
     tipo: TipoVariavel
     inicializacao : Expr | None = None
+    simbolo: "Simbolo | None" = field(default=None, kw_only=True, repr=False)
 
 
 @dataclass
@@ -89,6 +94,7 @@ class LiteralBoolean(Expr):
 @dataclass
 class Variavel(Expr):
     nome: Id
+    simbolo: "Simbolo | None" = field(default=None, kw_only=True, repr=False)
 
 @dataclass
 class OperacaoUnaria(Expr):
@@ -105,6 +111,7 @@ class OperacaoBinaria(Expr):
 class CallExpr(Expr):
     nome: Id
     args: list[Expr]
+    simbolo: "Simbolo | None" = field(default=None, kw_only=True, repr=False)
 
 @dataclass
 class Id(No):
@@ -114,11 +121,8 @@ class Id(No):
 class Num(Expr):
     valor: int
 
-
-
-
 @dataclass
 class Parametro(No):
     nome: Id
     tipo: TipoVariavel
-
+    simbolo: "Simbolo | None" = field(default=None, kw_only=True, repr=False)

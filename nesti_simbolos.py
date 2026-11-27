@@ -10,6 +10,8 @@ class Simbolo:
     nivel: int
     parametros: list[Tipo] | None = None
     deslocamento: int | None = None
+    rotulo: str | None = None
+    rotulo_saida: str | None = None
 
 class TabelaSimbolos:
     def __init__(self, pai=None, nivel=0):

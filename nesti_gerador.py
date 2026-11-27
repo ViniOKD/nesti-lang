@@ -122,7 +122,7 @@ class GeradorCodigoMEPA(Visitador):
         self.visita(no.operando)
         self.insere(instrucoes_unarias[no.operador])
 
-    def visita_print(self, no : Expr):
+    def visita_print(self, no : Print):
         for expressao in no.expressoes:
             self.visita(expressao)
             self.insere("IMPR")
@@ -221,8 +221,13 @@ class GeradorCodigoMEPA(Visitador):
         self.insere(f"CHPR {simbolo.rotulo}, {self.tabela_simbolos.nivel}")
 
     def visita_callcmd(self, no: CallCmd):
-            for arg in no.args:
+        chamada = no.call
+        simbolo = chamada.simbolo
+ 
+        if simbolo.tipo is Tipo.VOID:
+            for arg in chamada.args:
                 self.visita(arg)
-    
-            simbolo = self.tabela_simbolos.buscar(no.nome.nome)
             self.insere(f"CHPR {simbolo.rotulo}, {self.tabela_simbolos.nivel}")
+        else:
+            self.visita(chamada)
+            self.insere("DMEM 1")
