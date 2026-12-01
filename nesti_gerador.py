@@ -188,8 +188,11 @@ class GeradorCodigoMEPA(Visitador):
                 parametro.simbolo.deslocamento = -(5 + (qtd_parametros - 1 - indice))
                 
             self.visita(no.escopo)
-
+            
             if no.tipo_retorno is Tipo.VOID:
+                qtd_locais = len(self.funcao_atual.escopo.declaracoes_variaveis)
+                if qtd_locais > 0:
+                    self.gera(f"DMEM {qtd_locais}")
                 self.gera(f"RTPR {qtd_parametros}")
 
         finally:
@@ -202,6 +205,9 @@ class GeradorCodigoMEPA(Visitador):
             self.visita(no.valor)
             deslocamento_retorno = -(5 + qtd_parametros)
             self.gera_armz(self.tabela_simbolos.nivel, deslocamento_retorno)
+        qtd_locais = len(self.funcao_atual.escopo.declaracoes_variaveis)
+        if qtd_locais > 0:
+            self.gera(f"DMEM {qtd_locais}")
         self.gera(f"RTPR {qtd_parametros}")
 
     def visita_callexpr(self, no: CallExpr):
