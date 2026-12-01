@@ -186,12 +186,29 @@ class GeradorCodigoMEPA(Visitador):
             qtd_parametros = len(no.parametros)
             for indice, parametro in enumerate(no.parametros):
                 parametro.simbolo.deslocamento = -(5 + (qtd_parametros - 1 - indice))
-                
-            self.visita(no.escopo)
             
-            qtd_locais = len(self.funcao_atual.escopo.declaracoes_variaveis)
+            self.visita(no.escopo)
+
+            qtd_locais = len(no.escopo.declaracoes_variaveis)
+
+            # No caso de uma funcao nao void nao ter retorno implicito, armazena o 0
+            # tipo se tem uma funcao 
+            # f(n) -> int {
+            #     if (n > 0) {return 1}
+            # }
+            # essa funcao estava passando mas a mepa ia tentar pegar um valor "sujo" ou inexistente.
+            if no.tipo_retorno is not Tipo.VOID:
+                self.gera("CRCT 0")
+                self.gera_armz(
+                    self.tabela_simbolos.nivel,
+                    -(5 + qtd_parametros)
+                )
+
+            # Desaloca variáveis locais
             if qtd_locais > 0:
                 self.gera(f"DMEM {qtd_locais}")
+
+            # Retorna ao chamador
             self.gera(f"RTPR {qtd_parametros}")
 
         finally:

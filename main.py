@@ -1,3 +1,4 @@
+
 import sys
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -9,34 +10,78 @@ from nesti_semantico import AnalisadorSemantico
 from nesti_simbolos import TabelaSimbolos
 
 
-def main():
-    if len(sys.argv) != 2:
-        raise SystemExit("Uso: python main.py arquivo.nesti")
-
-    arquivo = Path(sys.argv[1])
-    try:
-        fonte = arquivo.read_text(encoding="utf-8-sig")
-    except (OSError, UnicodeError) as erro:
-        raise SystemExit(f"Erro ao ler {arquivo}: {erro}")
-
+def compila(fonte):
     with redirect_stdout(sys.stderr):
         lexer = Lexer()
         parser = Parser()
         ast = parser.parse(fonte, lexer)
 
     if ast is None or lexer.tem_erro or parser.tem_erro:
-        raise SystemExit(1)
+        raise ValueError("Erro sintático ou léxico")
 
     tabela = TabelaSimbolos()
     semantico = AnalisadorSemantico(tabela)
     semantico.visita(ast)
 
     if semantico.erros:
-        raise SystemExit("\n".join(semantico.erros))
+        raise ValueError("\n".join(semantico.erros))
 
-    instrucoes = GeradorCodigoMEPA(tabela).inicializa(ast)
+    try:
+        return GeradorCodigoMEPA(tabela).inicializa(ast)
+    except NotImplementedError as erro:
+        raise ValueError(f"Geração MEPA ainda incompleta: {erro}")
 
-    print("\n".join(instrucoes))
+
+def executa_diretorio(diretorio):
+    arquivos = sorted(diretorio.rglob("*.nesti"))
+
+    if not arquivos:
+        raise SystemExit(f"Nenhum arquivo .nesti encontrado em {diretorio}")
+
+    falhas = 0
+
+    for arquivo in arquivos:
+        print(f"\n===== {arquivo} =====")
+
+        try:
+            fonte = arquivo.read_text(encoding="utf-8-sig")
+            instrucoes = compila(fonte)
+            print("\n".join(instrucoes))
+            print("[OK]", file=sys.stderr)
+
+        except (OSError, UnicodeError, ValueError) as erro:
+            falhas += 1
+            print(f"[ERRO] {arquivo}: {erro}", file=sys.stderr)
+
+    print(
+        f"\nResultado: {len(arquivos) - falhas}/{len(arquivos)} testes passaram",
+        file=sys.stderr
+    )
+
+    if falhas:
+        raise SystemExit(1)
+
+
+def main():
+    if len(sys.argv) > 2:
+        raise SystemExit("Uso: python main.py [diretorio]")
+
+    if len(sys.argv) == 2:
+        diretorio = Path(sys.argv[1])
+
+        if not diretorio.is_dir():
+            raise SystemExit(f"Diretório inválido: {diretorio}")
+
+        executa_diretorio(diretorio)
+    else:
+        fonte = sys.stdin.read()
+
+        try:
+            instrucoes = compila(fonte)
+        except ValueError as erro:
+            raise SystemExit(str(erro))
+
+        print("\n".join(instrucoes))
 
 
 if __name__ == "__main__":
