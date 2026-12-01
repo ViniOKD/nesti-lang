@@ -80,6 +80,9 @@ class GeradorCodigoMEPA(Visitador):
             self.gera(f"DSVS {rotulo_principal}")
 
             for funcao in no.declaracoes_funcoes:
+                funcao.simbolo.rotulo = self.novo_rotulo()
+
+            for funcao in no.declaracoes_funcoes:
                 self.visita(funcao)
 
             self.gera(f"{rotulo_principal}: NADA")
@@ -162,9 +165,9 @@ class GeradorCodigoMEPA(Visitador):
         self.gera(f"{fim}: NADA") # marca o ponto que a execucao cotinua depois do laco
 
     def visita_declaracaofuncao(self, no: DeclaracaoFuncao):
-        rotulo = self.novo_rotulo()
+        rotulo = no.simbolo.rotulo
 
-        simbulo_funcao = self.tabela_simbolos.buscar(no.nome.nome)
+        simbulo_funcao = no.simbolo
         simbulo_funcao.rotulo = rotulo
 
         self.gera(f"{rotulo}: NADA")
@@ -206,7 +209,7 @@ class GeradorCodigoMEPA(Visitador):
         for arg in no.args:
             self.visita(arg)
 
-        simbolo = self.tabela_simbolos.buscar(no.nome.nome)
+        simbolo = no.simbolo
         self.gera(f"CHPR {simbolo.rotulo},{self.tabela_simbolos.nivel}")
 
     def visita_callcmd(self, no: CallCmd):
