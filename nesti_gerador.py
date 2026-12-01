@@ -68,7 +68,7 @@ class GeradorCodigoMEPA(Visitador):
 
     def visita_escopo(self, no: Escopo):
         for indice, declaracao in enumerate(no.declaracoes_variaveis):
-            simbolo = self.tabela_simbolos.buscar_local(declaracao.nome.nome)
+            simbolo = declaracao.simbolo
             simbolo.deslocamento = indice
 
         qtd_var = len(no.declaracoes_variaveis)
@@ -92,7 +92,7 @@ class GeradorCodigoMEPA(Visitador):
         if no.inicializacao is None:
             return
 
-        simbolo = self.tabela_simbolos.buscar_local(no.nome.nome)
+        simbolo = no.simbolo
         self.visita(no.inicializacao)
         self.insere_armz(simbolo.nivel, simbolo.deslocamento)
 
