@@ -514,6 +514,8 @@ class Parser:
     # Erros sintáticos
     def p_error(self, p):
         self.tem_erro = True
+        if self.lexer.tem_erro:
+            return
 
         if p:
             print(f"ERRO SINTÁTICO na linha {p.lineno}: token inesperado {p.value!r}")
@@ -524,5 +526,6 @@ class Parser:
     # Função para iniciar a análise sintática
     def parse(self, data, lexer):
         self.tem_erro = False
+        self.lexer = lexer
         lexer.input(data)
         return self.parser.parse(lexer=lexer)

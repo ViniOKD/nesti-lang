@@ -34,10 +34,7 @@ def main():
     if semantico.erros:
         raise SystemExit("\n".join(semantico.erros))
 
-    try:
-        instrucoes = GeradorCodigoMEPA(tabela).inicializa(ast)
-    except NotImplementedError as erro:
-        raise SystemExit(f"Geração MEPA ainda incompleta: {erro}")
+    instrucoes = GeradorCodigoMEPA(tabela).inicializa(ast)
 
     print("\n".join(instrucoes))
 
