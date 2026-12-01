@@ -360,7 +360,7 @@ class AnalisadorSemantico(Visitador):
         nome = no.nome.nome
         simbolo = self.tabela_simbolos.buscar(nome)
         if not simbolo:
-            self.erros.append(f"Erro semântico na linha {no.linha}: variavel {nome} não foi encontrada na tabela de símbolos")
+            self.erros.append(f"Erro semântico na linha {no.linha}: variável '{nome}' não foi declarada")
             return
 
         if simbolo.categoria in ["var", "parametro"]:
