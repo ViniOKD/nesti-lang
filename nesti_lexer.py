@@ -91,9 +91,6 @@ class Lexer:
     def token(self):
         return self.lexer.token()
 
-
-lexer = Lexer()
-
 if __name__ == "__main__":
     lexer = Lexer()
     while True:

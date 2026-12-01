@@ -23,6 +23,10 @@ class AnalisadorSemantico(Visitador):
 
     def visita_declaracaovariavel(self, no):
         nome = no.nome.nome
+        tipo_inicializacao = None
+        if no.inicializacao is not None:
+            tipo_inicializacao = self.visita(no.inicializacao)
+
         simbolo = Simbolo(
             nome=nome,
             categoria="var",
@@ -33,19 +37,16 @@ class AnalisadorSemantico(Visitador):
         instalar = self.tabela_simbolos.instalar(simbolo)
         if not instalar:
             self.erros.append(f"Erro semântico na linha {no.linha}: variável '{nome}' já declarada neste escopo")
-            return 
-        
+            return
+
         no.simbolo = simbolo
 
-        if no.inicializacao is not None:
-            tipo_inicializacao = self.visita(no.inicializacao)
-            if (tipo_inicializacao is not None) and (no.tipo != tipo_inicializacao):
-                self.erros.append(
-                    f"Erro semântico na linha {no.linha}: "
-                    f"tipo incompatível na inicialização da variável '{nome}'. "
-                    f"Esperado '{no.tipo.value}', encontrado '{tipo_inicializacao.value}'."
-                )
-
+        if (tipo_inicializacao is not None) and (no.tipo != tipo_inicializacao):
+            self.erros.append(
+                f"Erro semântico na linha {no.linha}: "
+                f"tipo incompatível na inicialização da variável '{nome}'. "
+                f"Esperado '{no.tipo.value}', encontrado '{tipo_inicializacao.value}'."
+            )
     def visita_declaracaofuncao(self, no):
         nome = no.nome.nome
         

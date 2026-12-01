@@ -1,5 +1,5 @@
 from visitador import Visitador
-from nesti_simbolos import Simbolo, TabelaSimbolos
+from nesti_simbolos import TabelaSimbolos
 from nesti_ast import *
 
 instrucoes_binarias = {
@@ -28,6 +28,7 @@ class GeradorCodigoMEPA(Visitador):
         super().__init__(tabela)
         self.instrucoes: list[str] = []
         self.rotulo = 0
+        self.nivel_atual = 0
 
     def gera(self, instrucao):
         self.instrucoes.append(instrucao)
@@ -46,6 +47,7 @@ class GeradorCodigoMEPA(Visitador):
     def inicializa(self, ast):
         self.instrucoes.clear()
         self.rotulo = 0
+        self.nivel_atual = 0
         self.visita(ast)
         return self.instrucoes.copy()
 
@@ -165,37 +167,27 @@ class GeradorCodigoMEPA(Visitador):
         self.gera(f"{fim}: NADA") # marca o ponto que a execucao cotinua depois do laco
 
     def visita_declaracaofuncao(self, no: DeclaracaoFuncao):
-        rotulo = no.simbolo.rotulo
+        self.gera(f"{no.simbolo.rotulo}: NADA")
+        self.gera(f"ENPR {self.nivel_atual + 1}")
 
-        simbulo_funcao = no.simbolo
-        simbulo_funcao.rotulo = rotulo
-
-        self.gera(f"{rotulo}: NADA")
-        self.gera(f"ENPR {self.tabela_simbolos.nivel +1}")
-
-        tabela_anterior = self.tabela_simbolos # salvando a tabela anterior
-        funcao_anterior = getattr(self, "funcao_atual", None)
-
+        funcao_anterior = self.funcao_atual
         self.funcao_atual = no
-        self.tabela_simbolos = TabelaSimbolos(
-            pai = tabela_anterior,
-            nivel = tabela_anterior.nivel + 1
-        )
+        self.nivel_atual += 1
 
         try:
             qtd_parametros = len(no.parametros)
             for indice, parametro in enumerate(no.parametros):
                 parametro.simbolo.deslocamento = -(5 + (qtd_parametros - 1 - indice))
-                
+
             self.visita(no.escopo)
-            
-            qtd_locais = len(self.funcao_atual.escopo.declaracoes_variaveis)
+
+            qtd_locais = len(no.escopo.declaracoes_variaveis)
             if qtd_locais > 0:
                 self.gera(f"DMEM {qtd_locais}")
             self.gera(f"RTPR {qtd_parametros}")
 
         finally:
-            self.tabela_simbolos = tabela_anterior
+            self.nivel_atual -= 1
             self.funcao_atual = funcao_anterior
 
     def visita_return(self, no: Return):
@@ -203,7 +195,7 @@ class GeradorCodigoMEPA(Visitador):
         if no.valor is not None:
             self.visita(no.valor)
             deslocamento_retorno = -(5 + qtd_parametros)
-            self.gera_armz(self.tabela_simbolos.nivel, deslocamento_retorno)
+            self.gera_armz(self.nivel_atual, deslocamento_retorno)
         qtd_locais = len(self.funcao_atual.escopo.declaracoes_variaveis)
         if qtd_locais > 0:
             self.gera(f"DMEM {qtd_locais}")
@@ -215,7 +207,7 @@ class GeradorCodigoMEPA(Visitador):
             self.visita(arg)
 
         simbolo = no.simbolo
-        self.gera(f"CHPR {simbolo.rotulo},{self.tabela_simbolos.nivel}")
+        self.gera(f"CHPR {simbolo.rotulo},{self.nivel_atual}")
 
     def visita_callcmd(self, no: CallCmd):
         chamada = no.call
@@ -224,7 +216,7 @@ class GeradorCodigoMEPA(Visitador):
         if simbolo.tipo is Tipo.VOID:
             for arg in chamada.args:
                 self.visita(arg)
-            self.gera(f"CHPR {simbolo.rotulo},{self.tabela_simbolos.nivel}")
+            self.gera(f"CHPR {simbolo.rotulo},{self.nivel_atual}")
         else:
             self.visita(chamada)
             self.gera("DMEM 1")

@@ -1,4 +1,3 @@
-import sys
 import ply.yacc as yacc
 
 from nesti_lexer import Lexer
