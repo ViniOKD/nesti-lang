@@ -104,13 +104,12 @@ class GeradorCodigoMEPA(Visitador):
         self.insere_crct(int(no.valor))
 
     def visita_atribuicao(self, no: Atribuicao):
-        nome = no.variavel.nome.nome
-        simbolo = self.tabela_simbolos.buscar(nome)
+        simbolo = no.variavel.simbolo
         self.visita(no.valor)
         self.insere_armz(simbolo.nivel, simbolo.deslocamento)
 
     def visita_variavel(self, no : Variavel):
-        simbolo = self.tabela_simbolos.buscar(no.nome.nome)
+        simbolo = no.simbolo
         self.insere_crvl(simbolo.nivel, simbolo.deslocamento)
 
     def visita_operacaobinaria(self, no: OperacaoBinaria):
@@ -129,7 +128,7 @@ class GeradorCodigoMEPA(Visitador):
 
     def visita_read(self, no: Read):
         for var in no.variaveis:
-            simbolo = self.tabela_simbolos.buscar(var.nome.nome)
+            simbolo = var.simbolo
             self.insere("LEIT")
             self.insere_armz(simbolo.nivel, simbolo.deslocamento)
 
@@ -183,18 +182,8 @@ class GeradorCodigoMEPA(Visitador):
         try:
             qtd_parametros = len(no.parametros)
             for indice, parametro in enumerate(no.parametros):
-                nome = parametro.nome.nome
-                tipo = parametro.tipo
-
-                simbolo = Simbolo(
-                    nome = parametro.nome.nome,
-                    categoria="parametro",
-                    tipo = parametro.tipo,
-                    linha = parametro.linha,
-                    nivel = self.tabela_simbolos.nivel
-                )
-                simbolo.deslocamento = -(5 + (qtd_parametros -1 - indice))
-                self.tabela_simbolos.instalar(simbolo)
+                parametro.simbolo.deslocamento = -(5 + (qtd_parametros - 1 - indice))
+                
             self.visita(no.escopo)
 
             if no.tipo_retorno is Tipo.VOID:
