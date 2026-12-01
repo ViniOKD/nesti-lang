@@ -189,11 +189,10 @@ class GeradorCodigoMEPA(Visitador):
                 
             self.visita(no.escopo)
             
-            if no.tipo_retorno is Tipo.VOID:
-                qtd_locais = len(self.funcao_atual.escopo.declaracoes_variaveis)
-                if qtd_locais > 0:
-                    self.gera(f"DMEM {qtd_locais}")
-                self.gera(f"RTPR {qtd_parametros}")
+            qtd_locais = len(self.funcao_atual.escopo.declaracoes_variaveis)
+            if qtd_locais > 0:
+                self.gera(f"DMEM {qtd_locais}")
+            self.gera(f"RTPR {qtd_parametros}")
 
         finally:
             self.tabela_simbolos = tabela_anterior
