@@ -1,0 +1,6 @@
+program t {
+    fun f(int n) -> int {
+        if (n > 0) { return 1; }
+    }
+    print(f(0));
+}

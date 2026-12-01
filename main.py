@@ -64,25 +64,28 @@ def executa_diretorio(diretorio):
 
 def main():
     if len(sys.argv) > 2:
-        raise SystemExit("Uso: python main.py [diretorio]")
+        raise SystemExit("Uso: python main.py [arquivo.nesti | diretorio]")
 
-    if len(sys.argv) == 2:
-        diretorio = Path(sys.argv[1])
+    if len(sys.argv) == 2 and sys.argv[1] != "-":
+        caminho = Path(sys.argv[1])
 
-        if not diretorio.is_dir():
-            raise SystemExit(f"Diretório inválido: {diretorio}")
+        if caminho.is_dir():
+            executa_diretorio(caminho)
+            return
 
-        executa_diretorio(diretorio)
+        try:
+            fonte = caminho.read_text(encoding="utf-8-sig")
+        except (OSError, UnicodeError) as erro:
+            raise SystemExit(f"Erro ao ler {caminho}: {erro}")
     else:
         fonte = sys.stdin.read()
 
-        try:
-            instrucoes = compila(fonte)
-        except ValueError as erro:
-            raise SystemExit(str(erro))
+    try:
+        instrucoes = compila(fonte)
+    except ValueError as erro:
+        raise SystemExit(str(erro))
 
-        print("\n".join(instrucoes))
-
+    print("\n".join(instrucoes))
 
 if __name__ == "__main__":
     main()
